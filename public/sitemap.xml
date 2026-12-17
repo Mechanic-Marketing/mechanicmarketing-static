@@ -196,6 +196,11 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://mechanicmarketing.co/industries/roadworthy-certificate</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://mechanicmarketing.co/industries/dyno-tuning</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
