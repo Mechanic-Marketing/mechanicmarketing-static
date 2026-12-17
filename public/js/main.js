@@ -74,7 +74,9 @@ if (stepCards.length && 'IntersectionObserver' in window) {
 // FAQ accordion
 // ---------------------------------------------------------------------------
 document.querySelectorAll('.faq-q').forEach(function(btn) {
+  btn.setAttribute('aria-expanded', btn.parentElement.classList.contains('open') ? 'true' : 'false');
   btn.addEventListener('click', function() {
-    this.parentElement.classList.toggle('open');
+    var isOpen = this.parentElement.classList.toggle('open');
+    this.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
   });
 });
