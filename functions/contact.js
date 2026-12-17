@@ -57,8 +57,28 @@ export async function onRequestPost(context) {
   // Honeypot — a field every real form carries but hides from view.
   // Bots that auto-fill every input on the page trip this; humans never
   // see or touch it.
-  if (data.hp_website) {
-    return Response.json({ success: true });
+  //
+  // The field is `mm_hp_x`: a name browser autofill and password managers
+  // can't map to anything. It used to be `hp_website`, which autofill could
+  // fill with the visitor's own site and silently drop a real lead. The old
+  // name is still read so pages cached before the rename keep their trap.
+  //
+  // Autofill passthrough (same rule as the Hedgehog site): if the hidden
+  // field holds the visitor's own email or website, that's autofill, not a
+  // bot, so the lead is delivered as normal. Any other value is a trip.
+  const honeypot = String(data.mm_hp_x || data.hp_website || '').trim();
+  if (honeypot) {
+    const hpLower = honeypot.toLowerCase();
+    const ownValues = [
+      data.email,
+      data.website_url, data.websiteUrl, data.website,
+    ].map(v => String(v || '').trim().toLowerCase()).filter(Boolean);
+    if (ownValues.includes(hpLower)) {
+      console.log('Honeypot autofill passthrough', { source: data.source || 'Contact page' });
+    } else {
+      console.log('Honeypot trip', { source: data.source || 'Contact page' });
+      return Response.json({ success: true });
+    }
   }
 
   // Time trap — `ts` is set client-side to the page-load timestamp. A
