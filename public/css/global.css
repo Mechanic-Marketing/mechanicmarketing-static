@@ -1385,11 +1385,38 @@ a.blog-card:hover {
   background: #FF6746 !important;
   box-shadow: 0 6px 20px rgba(255, 61, 2, 0.4);
   transform: translateY(-2px);
-  color: #fff !important;
+  color: var(--mm-dark) !important;
 }
 
-/* On mobile: hide inline CTA — it lives in the hamburger menu instead */
+/* On mobile: keep a compact CTA in the sticky nav so a button is always on screen */
 @media (max-width: 768px) {
+  .mm-nav-cta {
+    padding: 10px 12px !important;
+    font-size: 12px !important;
+    letter-spacing: 0.03em !important;
+  }
+  .mm-nav-right {
+    gap: 8px !important;
+  }
+  .mm-nav-logo img {
+    height: 24px !important;
+    width: auto !important;
+  }
+}
+
+@media (max-width: 400px) {
+  nav.mm-nav {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+  .mm-nav-cta {
+    padding: 10px 8px !important;
+    font-size: 11px !important;
+  }
+}
+
+/* Very narrow phones: no room for the CTA beside the logo, it stays in the menu */
+@media (max-width: 339px) {
   .mm-nav-cta {
     display: none !important;
   }

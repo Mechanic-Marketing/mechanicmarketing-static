@@ -2300,3 +2300,46 @@ End of file */
   box-shadow: 0 2px 10px rgba(255, 61, 2, 0.35);
   z-index: 2;
 }
+
+/* ==========================================================================
+   Accessibility: colour contrast (WCAG AA)
+   Brand orange #FF3D02 is 3.55:1 against white, below the 4.5:1 needed for
+   normal size text. Orange stays as a background and for large headings.
+   Small orange text on light backgrounds uses a darker orange, and text
+   sitting on orange uses the brand dark instead of white.
+   ========================================================================== */
+
+:root {
+  --mm-orange-text: #C42E00;
+}
+
+.section-eyebrow {
+  color: var(--mm-orange-text);
+}
+
+.section p a:not(.btn),
+.faq-a a {
+  color: var(--mm-orange-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.btn-primary,
+.mm-nav-cta {
+  color: var(--mm-dark) !important;
+}
+
+.section-label {
+  color: var(--mm-dark);
+}
+
+.mini-stat-desc {
+  color: var(--mm-dark);
+}
+
+.mini-stat-link {
+  display: inline-block;
+  padding: 12px 0 4px;
+  color: var(--mm-dark);
+  border-bottom-color: rgba(28, 28, 26, 0.4);
+}
