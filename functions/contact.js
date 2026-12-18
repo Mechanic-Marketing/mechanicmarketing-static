@@ -26,6 +26,18 @@ const RESEND_SUBSCRIBE_SOURCE = {
   'Free Audit LP - Contact form':   'offer_form',
 };
 
+// CRM intake (Supabase `crm-lead-intake`, agency MM). Only the warm landing
+// page (free-audit.html, both forms) sends leads to the CRM for now; every
+// other form is out of scope. Requires LEAD_INTAKE_URL and
+// LEAD_INTAKE_WEBHOOK_SECRET in Cloudflare Pages → Settings → Environment
+// variables (same names as the Hedgehog site). The CRM row is created with
+// comms paused, and a repeat email adds a note instead of a second row.
+const CRM_SOURCE_CHANNEL = {
+  'Free Audit LP - Quiz':           'mm_warm_lp',
+  'Free Audit LP - Contact form':   'mm_warm_lp',
+};
+const CRM_TIMEOUT_MS = 5000;
+
 // Maps each form's `source` value to a plain-English description of what
 // the visitor actually asked for, so the email and ClickUp task are clear.
 const SOURCE_REQUESTS = {
@@ -193,6 +205,26 @@ export async function onRequestPost(context) {
     }
   }
 
+  // CRM intake — after the existing delivery, and only once the lead is
+  // captured there. Never changes the visitor's response: failures are
+  // logged and the request carries on. Runs after the response is sent
+  // (waitUntil) so the visitor never waits on the CRM.
+  const crmSourceChannel = CRM_SOURCE_CHANNEL[source];
+  if (crmSourceChannel && (emailOk || clickupOk)) {
+    const crmTask = sendToCrm(context.env, {
+      fullName, email, phone, workshopName, websiteUrl,
+      sourceChannel: crmSourceChannel,
+      // Same-origin form posts carry the full page URL (query string
+      // included) as Referer, so the CRM can read UTMs and click ids from it.
+      landingPage: request.headers.get('referer') || null,
+    }).catch(err => console.error('CRM intake error:', err && err.name, err && err.message));
+    if (typeof context.waitUntil === 'function') {
+      context.waitUntil(crmTask);
+    } else {
+      await crmTask;
+    }
+  }
+
   // The lead is captured as long as either channel worked. Only tell the
   // visitor to retry when both failed — retrying after a partial success
   // would double up the lead.
@@ -201,6 +233,43 @@ export async function onRequestPost(context) {
   }
 
   return Response.json({ success: true });
+}
+
+// Posts the lead to the CRM's crm-lead-intake function as an MM lead.
+// Logs status only (no lead details, no key) on failure.
+async function sendToCrm(env, lead) {
+  if (!env.LEAD_INTAKE_URL || !env.LEAD_INTAKE_WEBHOOK_SECRET) {
+    console.error('CRM intake: LEAD_INTAKE_URL or LEAD_INTAKE_WEBHOOK_SECRET not set');
+    return false;
+  }
+
+  const res = await fetch(env.LEAD_INTAKE_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${env.LEAD_INTAKE_WEBHOOK_SECRET}`,
+    },
+    body: JSON.stringify({
+      agency: 'MM',
+      source_channel: lead.sourceChannel,
+      name: lead.fullName || undefined,
+      email: lead.email || undefined,
+      phone: lead.phone || undefined,
+      company_name: lead.workshopName || undefined,
+      website: lead.websiteUrl || undefined,
+      landing_page: lead.landingPage || undefined,
+    }),
+    signal: AbortSignal.timeout(CRM_TIMEOUT_MS),
+  });
+
+  if (!res.ok) {
+    console.error('CRM intake failed:', res.status, (await res.text()).slice(0, 300));
+    return false;
+  }
+
+  const result = await res.json().catch(() => ({}));
+  console.log('CRM intake ok:', result.opportunity_id, result.is_new ? 'new' : 'existing', lead.sourceChannel);
+  return true;
 }
 
 // Creates a task in the MM Pipeline list, matching the format of the
